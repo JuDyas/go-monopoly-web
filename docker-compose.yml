@@ -1,0 +1,18 @@
+services:
+  backend:
+    container_name: backend_monopoly
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "${API_PORT}:${API_PORT}"
+    environment:
+      - API_PORT=${API_PORT}
+    volumes:
+      - .env:/app/.env
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
