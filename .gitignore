@@ -36,5 +36,6 @@ go.work.sum
 data/
 *.db
 *.sqlite
+postgres/
 
 npm-debug.log*
