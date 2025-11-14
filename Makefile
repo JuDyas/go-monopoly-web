@@ -4,7 +4,7 @@ export
 COMPOSE_FILE=docker-compose.yml
 DOCKER_COMPOSE=docker-compose
 
-PG_URL=postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)?sslmode=disable
+PG_URL=postgres://$(DB_USER):$(DB_PASS)@$(POSTGRES_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=disable
 
 #Docker-Compose
 .PHONY: build up down stop restart clean
