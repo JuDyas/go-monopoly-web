@@ -15,6 +15,7 @@
 *.out
 
 # Dependency directories (remove the comment below to include it)
+node_modules/
 # vendor/
 
 # Go workspace file
@@ -23,3 +24,18 @@ go.work.sum
 
 # env file
 .env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Database
+data/
+*.db
+*.sqlite
+postgres/
+
+npm-debug.log*
