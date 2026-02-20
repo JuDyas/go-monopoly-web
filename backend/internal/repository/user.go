@@ -60,6 +60,7 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (models.U
 // GetByID - returns user by id
 func (r *UserRepository) GetByID(ctx context.Context, id int) (models.User, error) {
 	user, err := r.getUser(ctx, "id = $1", id)
+	//TODO: check ErrNoRows and return ErrUserNotFound
 	if err != nil {
 		return models.User{}, err
 	}
@@ -81,11 +82,15 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (mo
 func (r *UserRepository) Update(
 	ctx context.Context,
 	id int,
-	username, email, password, avatar string,
+	username, email, password, avatar *string,
 ) error {
 	var query = `
 	UPDATE users
-	SET username = $1, email = $2, password_hash = $3, avatar_url = $4
+	SET 
+	    username = COALESCE($1, username),
+	    email = COALESCE($2, email),
+	    password_hash = COALESCE($3, password_hash),
+	    avatar_url = COALESCE($4, avatar_url)
 	WHERE id = $5 AND deleted_at IS NULL
 	`
 
