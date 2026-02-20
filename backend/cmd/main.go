@@ -3,10 +3,14 @@ package main
 import (
 	"context"
 	"log"
+	"time"
 
 	"github.com/JuDyas/go-monopoly-web/backend/config"
+	"github.com/JuDyas/go-monopoly-web/backend/internal/auth"
 	"github.com/JuDyas/go-monopoly-web/backend/internal/database"
+	"github.com/JuDyas/go-monopoly-web/backend/internal/repository"
 	"github.com/JuDyas/go-monopoly-web/backend/internal/routes"
+	"github.com/JuDyas/go-monopoly-web/backend/internal/service"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v4"
 )
@@ -33,6 +37,18 @@ func (a *App) Run(envs *config.Envs) error {
 	}
 	a.DB = pool
 
+	jwtExpiry, err := time.ParseDuration(envs.JwtExpiry)
+	if err != nil {
+		return err
+	}
+	if err != nil {
+		log.Printf("Invalid JWT_EXPIRES_IN format, using default 24h: %v", err)
+		jwtExpiry = 24 * time.Hour
+	}
+
+	jwtManager := auth.NewJwtManager(envs.JwtSecret, jwtExpiry)
+	userRepo := repository.NewUserRepository(a.DB)
+	userService := service.NewUserService(userRepo, jwtManager)
 	routes.SetupRoutes(a.Router, *envs)
 
 	return nil

@@ -16,6 +16,10 @@ type Envs struct {
 	DBName    string
 	DBPoolMin int
 	DBPoolMax int
+	JwtSecret string
+	JwtExpiry string
+	StaticDir string
+	AvatarDir string
 }
 
 // LoadEnvs - loads all environment variables
@@ -29,6 +33,10 @@ func LoadEnvs() *Envs {
 		DBName:    getEnv("DB_NAME"),
 		DBPoolMin: getEnvInt("DB_POOL_MIN_CONNS"),
 		DBPoolMax: getEnvInt("DB_POOL_MAX_CONNS"),
+		JwtSecret: getEnv("JWT_SECRET"),
+		JwtExpiry: getEnv("JWT_EXPIRY"),
+		StaticDir: getEnv("PATH_STATIC"),
+		AvatarDir: getEnv("PATH_AVATARS"),
 	}
 }
 
