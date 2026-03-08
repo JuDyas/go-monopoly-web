@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/mail"
 
 	"github.com/JuDyas/go-monopoly-web/backend/internal/auth"
@@ -13,12 +14,14 @@ import (
 type UserService struct {
 	repo      UserRepository
 	jwtManger *auth.JwtManager
+	logger    *slog.Logger
 }
 
-func NewUserService(repo UserRepository, jwtManager *auth.JwtManager) *UserService {
+func NewUserService(repo UserRepository, jwtManager *auth.JwtManager, logger *slog.Logger) *UserService {
 	return &UserService{
 		repo:      repo,
 		jwtManger: jwtManager,
+		logger:    logger,
 	}
 }
 
@@ -42,11 +45,16 @@ func (s *UserService) Login(ctx context.Context, identifier, password string) (s
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
 	if err != nil {
+		s.logger.Warn("password mismatch", slog.Int("user_id", user.ID))
 		return "", ErrInvalidCredentials
 	}
 
 	token, err := s.jwtManger.Generate(user.ID, user.Username)
 	if err != nil {
+		s.logger.Error("failed to generate token",
+			slog.Any("err", err),
+			slog.Int("user_id", user.ID),
+		)
 		return "", auth.ErrFailedToGenerateToken
 	}
 
@@ -59,8 +67,11 @@ func (s *UserService) isEmail(email string) bool {
 }
 
 func (s *UserService) Register(ctx context.Context, username, email, password string) (*models.User, string, error) {
+	s.logger.Info("creating user attempt", slog.String("username", username), slog.String("email", email))
+
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
+		s.logger.Error("failed to hash password", slog.Any("err", err))
 		return nil, "", ErrFailedToHashPassword
 	}
 
@@ -82,9 +93,15 @@ func (s *UserService) Register(ctx context.Context, username, email, password st
 
 	token, err := s.jwtManger.Generate(id, username)
 	if err != nil {
-		//TODO: log error
+		s.logger.Error(
+			"failed to generate token",
+			slog.Any("err", err),
+			slog.Int("user_id", id),
+		)
 		return nil, "", auth.ErrFailedToGenerateToken
 	}
+
+	s.logger.Info("user created", slog.Int("user_id", id))
 
 	return &user, token, nil
 }
@@ -122,6 +139,7 @@ func (s *UserService) UpdateProfile(ctx context.Context, id int, username, email
 }
 
 func (s *UserService) ChangePassword(ctx context.Context, id int, oldPassword, newPassword string) error {
+	s.logger.Info("password change initiated", slog.Int("user_id", id))
 	user, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return err
@@ -134,24 +152,29 @@ func (s *UserService) ChangePassword(ctx context.Context, id int, oldPassword, n
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
 	if err != nil {
+		s.logger.Error("failed to hash password",
+			slog.Any("err", err),
+			slog.Int("user_id", id),
+		)
 		return ErrFailedToHashPassword
 	}
 
-	strPassword := string(hashedPassword)
-
-	err = s.repo.Update(ctx, id, nil, nil, &strPassword, nil)
+	err = s.repo.Update(ctx, id, nil, nil, new(string(hashedPassword)), nil)
 	if err != nil {
 		return err
 	}
 
+	s.logger.Info("password changed", slog.Int("user_id", id))
 	return nil
 }
 
 func (s *UserService) Delete(ctx context.Context, id int) error {
+	s.logger.Info("user delete initiated", slog.Int("user_id", id))
 	err := s.repo.Delete(ctx, id)
 	if err != nil {
 		return err
 	}
 
+	s.logger.Info("user deleted", slog.Int("user_id", id))
 	return nil
 }
