@@ -3,11 +3,17 @@ package service
 import (
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 )
 
-func StoreAvatar(src io.Reader, username string, dir string, ext string) (string, error) {
+func StoreAvatar(src io.Reader, username string, dir string, ext string, logger slog.Logger) (string, error) {
+	logger.Debug("storing avatar",
+		slog.String("username", username),
+		slog.String("dir", dir),
+		slog.String("ext", ext),
+	)
 	path := filepath.Join(dir, username+ext)
 
 	create, err := os.Create(path)
