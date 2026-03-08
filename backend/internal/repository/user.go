@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/JuDyas/go-monopoly-web/backend/internal/models"
 	"github.com/jackc/pgx/v5"
@@ -12,12 +13,16 @@ import (
 )
 
 type UserRepository struct {
-	pool *pgxpool.Pool
+	pool   *pgxpool.Pool
+	logger *slog.Logger
 }
 
 // NewUserRepository - creates a new user repository
-func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
-	return &UserRepository{pool: pool}
+func NewUserRepository(pool *pgxpool.Pool, logger *slog.Logger) *UserRepository {
+	return &UserRepository{
+		pool:   pool,
+		logger: logger,
+	}
 }
 
 // Create - creates new user
@@ -41,6 +46,12 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) (int, er
 				return 0, ErrUserUsernameExists
 			}
 		}
+
+		r.logger.Error("database error on user creation",
+			slog.Any("err", err),
+			slog.String("username", user.Username),
+			slog.String("email", user.Email),
+		)
 		return 0, fmt.Errorf("failed to create user: %w", err)
 	}
 
@@ -51,6 +62,14 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) (int, er
 func (r *UserRepository) GetByEmail(ctx context.Context, email string) (models.User, error) {
 	user, err := r.getUser(ctx, "email = $1", email)
 	if err != nil {
+		if errors.Is(err, ErrUserNotFound) {
+			return models.User{}, ErrUserNotFound
+		}
+
+		r.logger.Error("database error on user by email",
+			slog.Any("err", err),
+			slog.String("email", email),
+		)
 		return models.User{}, err
 	}
 
@@ -60,8 +79,15 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (models.U
 // GetByID - returns user by id
 func (r *UserRepository) GetByID(ctx context.Context, id int) (models.User, error) {
 	user, err := r.getUser(ctx, "id = $1", id)
-	//TODO: check ErrNoRows and return ErrUserNotFound
 	if err != nil {
+		if errors.Is(err, ErrUserNotFound) {
+			return models.User{}, ErrUserNotFound
+		}
+
+		r.logger.Error("database error on user by id",
+			slog.Any("err", err),
+			slog.Int("user_id", id),
+		)
 		return models.User{}, err
 	}
 
@@ -72,6 +98,14 @@ func (r *UserRepository) GetByID(ctx context.Context, id int) (models.User, erro
 func (r *UserRepository) GetByUsername(ctx context.Context, username string) (models.User, error) {
 	user, err := r.getUser(ctx, "username = $1", username)
 	if err != nil {
+		if errors.Is(err, ErrUserNotFound) {
+			return models.User{}, ErrUserNotFound
+		}
+
+		r.logger.Error("database error on user by username",
+			slog.Any("err", err),
+			slog.String("username", username),
+		)
 		return models.User{}, err
 	}
 
@@ -151,6 +185,11 @@ func (r *UserRepository) getUser(ctx context.Context, whereClause string, args .
 			return nil, ErrUserNotFound
 		}
 
+		r.logger.Error("database error on query user",
+			"error", err,
+			"where_clause", whereClause,
+			"args", args,
+		)
 		return nil, fmt.Errorf("failed to get user: %w", err)
 	}
 

@@ -1,61 +1,31 @@
 package config
 
-import (
-	"log"
-	"os"
-	"strconv"
-)
+import "github.com/kelseyhightower/envconfig"
 
-// Envs - contains all environment variables
+const production = "prod"
+
 type Envs struct {
-	ApiPort   string
-	DBPort    string
-	DBHost    string
-	DBUser    string
-	DBPass    string
-	DBName    string
-	DBPoolMin int
-	DBPoolMax int
-	JwtSecret string
-	JwtExpiry string
-	StaticDir string
-	AvatarDir string
+	ApiPort   string `envconfig:"API_PORT" required:"true"`
+	DBPort    string `envconfig:"DB_PORT" required:"true"`
+	DBHost    string `envconfig:"DB_HOST" required:"true"`
+	DBUser    string `envconfig:"DB_USER" required:"true"`
+	DBPass    string `envconfig:"DB_PASS" required:"true"`
+	DBName    string `envconfig:"DB_NAME" required:"true"`
+	DBPoolMin int    `envconfig:"DB_POOL_MIN_CONNS" required:"true"`
+	DBPoolMax int    `envconfig:"DB_POOL_MAX_CONNS" required:"true"`
+	JwtSecret string `envconfig:"JWT_SECRET" required:"true"`
+	JwtExpiry string `envconfig:"JWT_EXPIRY" required:"false" default:"24h"`
+	StaticDir string `envconfig:"PATH_STATIC" required:"true"`
+	AvatarDir string `envconfig:"PATH_AVATARS" required:"true"`
+	LogLvl    string `envconfig:"LOG_LEVEL" required:"true"`
 }
 
-// LoadEnvs - loads all environment variables
-func LoadEnvs() *Envs {
-	return &Envs{
-		ApiPort:   getEnv("API_PORT"),
-		DBPort:    getEnv("DB_PORT"),
-		DBHost:    getEnv("DB_HOST"),
-		DBUser:    getEnv("DB_USER"),
-		DBPass:    getEnv("DB_PASS"),
-		DBName:    getEnv("DB_NAME"),
-		DBPoolMin: getEnvInt("DB_POOL_MIN_CONNS"),
-		DBPoolMax: getEnvInt("DB_POOL_MAX_CONNS"),
-		JwtSecret: getEnv("JWT_SECRET"),
-		JwtExpiry: getEnv("JWT_EXPIRY"),
-		StaticDir: getEnv("PATH_STATIC"),
-		AvatarDir: getEnv("PATH_AVATARS"),
+func LoadEnvs() (*Envs, error) {
+	var envs Envs
+	if err := envconfig.Process("", &envs); err != nil {
+		return nil, err
 	}
+	return &envs, nil
 }
 
-// getEnv - returns environment variable value or panics
-func getEnv(key string) string {
-	value := os.Getenv(key)
-	if value == "" {
-		log.Fatalf("Environment variable %s not set", key)
-	}
-
-	return value
-}
-
-// getEnvInt - returns environment variable as integer or panics
-func getEnvInt(key string) int {
-	value := getEnv(key)
-	intVal, err := strconv.Atoi(value)
-	if err != nil {
-		log.Fatalf("Environment variable %s must be a valid integer, got: %s", key, value)
-	}
-	return intVal
-}
+func (e *Envs) IsProd() bool { return e.LogLvl == production }
