@@ -36,8 +36,7 @@ func (r *UserRepository) Create(ctx context.Context, user *models.User) (int, er
 
 	err := r.pool.QueryRow(ctx, query, user.Username, user.Email, user.Password).Scan(&id)
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
 			if pgErr.ConstraintName == "users_email_unique_idx" {
 				return 0, ErrUserEmailExists
 			}
