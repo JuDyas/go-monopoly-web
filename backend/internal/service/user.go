@@ -12,16 +12,16 @@ import (
 )
 
 type UserService struct {
-	repo      UserRepository
-	jwtManger *auth.JwtManager
-	logger    *slog.Logger
+	repo       UserRepository
+	jwtManager *auth.JwtManager
+	logger     *slog.Logger
 }
 
 func NewUserService(repo UserRepository, jwtManager *auth.JwtManager, logger *slog.Logger) *UserService {
 	return &UserService{
-		repo:      repo,
-		jwtManger: jwtManager,
-		logger:    logger,
+		repo:       repo,
+		jwtManager: jwtManager,
+		logger:     logger,
 	}
 }
 
@@ -49,7 +49,7 @@ func (s *UserService) Login(ctx context.Context, identifier, password string) (s
 		return "", ErrInvalidCredentials
 	}
 
-	token, err := s.jwtManger.Generate(user.ID, user.Username)
+	token, err := s.jwtManager.Generate(user.ID, user.Username)
 	if err != nil {
 		s.logger.Error("failed to generate token",
 			slog.Any("err", err),
@@ -91,7 +91,7 @@ func (s *UserService) Register(ctx context.Context, username, email, password st
 		return nil, "", err
 	}
 
-	token, err := s.jwtManger.Generate(id, username)
+	token, err := s.jwtManager.Generate(id, username)
 	if err != nil {
 		s.logger.Error(
 			"failed to generate token",
