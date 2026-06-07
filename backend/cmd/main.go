@@ -53,7 +53,7 @@ func (a *App) Run(envs *config.Envs) error {
 	userRepo := repository.NewUserRepository(a.DB, a.Logger)
 	userService := service.NewUserService(userRepo, jwtManager, a.Logger)
 	_ = userService
-	routes.SetupRoutes(a.Router, *envs)
+	routes.SetupRoutes(a.Router, *envs, jwtManager, a.Logger)
 
 	return nil
 }
@@ -90,7 +90,7 @@ func main() {
 	}
 	defer a.DB.Close()
 
-	slog.Info("starting server", "port", envs.ApiPort)
+	a.Logger.Info("starting server", "port", envs.ApiPort)
 	if err := a.Router.Start(":" + envs.ApiPort); err != nil {
 		a.Logger.Error("server error", "error", err)
 	}
